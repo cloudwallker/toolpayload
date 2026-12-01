@@ -8,13 +8,13 @@ import { renderReport } from './report.js';
 import type { Report, Config } from './types.js';
 
 interface Output { stdout: (text: string) => void; stderr: (text: string) => void }
-type Format = 'text' | 'json' | 'html';
+type Format = 'text' | 'json' | 'jsonl' | 'html';
 const HELP = `ToolPayload 0.1.0 — offline MCP result budgets
 
 Usage:
-  toolpayload analyze FILE [--format text|json|html] [--out FILE]
+  toolpayload analyze FILE [--format text|json|jsonl|html] [--out FILE]
   toolpayload snapshot --config FILE --out FILE [--force]
-  toolpayload check --config FILE --baseline FILE [--format text|json|html] [--out FILE]
+  toolpayload check --config FILE --baseline FILE [--format text|json|jsonl|html] [--out FILE]
 
 Options:
   --help       Show help
@@ -71,7 +71,7 @@ export async function run(args: string[], output: Output = {
     };
     const out = stringOption('out', command === 'snapshot');
     const formatValue = stringOption('format') ?? 'text';
-    if (!['text', 'json', 'html'].includes(formatValue)) throw new Error('--format must be text, json, or html.');
+    if (!['text', 'json', 'jsonl', 'html'].includes(formatValue)) throw new Error('--format must be text, json, jsonl, or html.');
     const format = formatValue as Format;
     const protectedPaths: string[] = [];
     let report: Report;
@@ -108,7 +108,7 @@ export async function run(args: string[], output: Output = {
     }
     const rendered = renderReport(report, format);
     if (out) await writeArtifact(out, rendered, { overwrite: true, protectedPaths });
-    else output.stdout(rendered.endsWith('\n') ? rendered : `${rendered}\n`);
+    else if (rendered.length) output.stdout(rendered.endsWith('\n') ? rendered : `${rendered}\n`);
     return report.status === 'fail' ? 1 : 0;
   } catch (error) {
     output.stderr(`toolpayload: ${safeError(error)}\n`);

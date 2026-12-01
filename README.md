@@ -108,3 +108,5 @@ MIT licensed; see [LICENSE](LICENSE).
 ## Interface
 
 Offline MCP result-size budget reports with visible case-search labels, keyboard-accessible field trees, readable metrics, and responsive report layouts.
+
+Use `--format jsonl` on analyze or check to emit a JSON object per case in report order. Each line includes the command, schema and metric versions alongside the case status, measurements and findings.
