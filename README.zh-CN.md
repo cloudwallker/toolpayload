@@ -46,6 +46,8 @@ node dist/cli.js check --config examples/current-config.json --baseline artifact
 
 最后一条命令会因故意膨胀的样本返回退出码 1。`analyze FILE` 与 `check` 都支持 `--format text|json|html` 和 `--out FILE`。`snapshot` 默认不覆盖已有基线，需覆盖时加 `--force`。`check` 不改写基线；即使检查失败，也会写出指定报告。
 
+为 `toolpayload check` 加上 `--case search` 可单独比较一个案例，保留案例新增、从当前配置移除和预算超限的诊断。
+
 ## 安装本地 npm 压缩包
 
 完成源码依赖安装后，在仓库根目录生成安装包：
