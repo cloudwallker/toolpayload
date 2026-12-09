@@ -46,6 +46,8 @@ node dist/cli.js check --config examples/current-config.json --baseline artifact
 
 The last command exits with code 1 for the intentionally bloated fixture. The HTML and JSON report formats can be saved with `--out FILE`; `--format text|json|html` selects the rendering. `analyze FILE` accepts the same format and output options. `snapshot` refuses to overwrite an existing baseline unless `--force` is supplied. `check` never modifies its baseline and writes the requested report even when a budget fails.
 
+Use `toolpayload check --config examples/current-config.json --baseline baseline.json --case search` to investigate one case. Cases present only on one side still report additions or removals.
+
 ## Install a local npm package
 
 After installing the source dependencies, create a package in the repository root:
