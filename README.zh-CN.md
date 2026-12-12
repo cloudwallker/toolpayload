@@ -46,6 +46,8 @@ node dist/cli.js check --config examples/current-config.json --baseline artifact
 
 最后一条命令会因故意膨胀的样本返回退出码 1。`analyze FILE` 与 `check` 都支持 `--format text|json|html` 和 `--out FILE`。`snapshot` 默认不覆盖已有基线，需覆盖时加 `--force`。`check` 不改写基线；即使检查失败，也会写出指定报告。
 
+为 `toolpayload check` 加上 `--case search` 可单独比较一个案例，保留案例新增、从当前配置移除和预算超限的诊断。
+
 ## 安装本地 npm 压缩包
 
 完成源码依赖安装后，在仓库根目录生成安装包：
@@ -108,5 +110,9 @@ npm run demo
 ## 界面体验
 
 离线 MCP 结果体积预算报告，提供可见的案例搜索标签、可用键盘操作的字段树、易读指标和响应式报告布局。
+
+`toolpayload analyze examples/current-search.json --max-bytes 4096` 可直接检查单条结果，无需先创建基线。规范化 JSON 的字节数超出上限时返回 1，并保留完整报告。
+
+一次 `check` 可使用 `--case search --case multimodal` 选择多个用例。重复 ID 只计一次，任一 ID 未知时会在分析前报错。
 
 分析或检查命令支持 `--format jsonl`，按顺序为每个案例输出一行 JSON，包含版本、度量与判定结果，便于按行处理。

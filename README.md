@@ -46,6 +46,8 @@ node dist/cli.js check --config examples/current-config.json --baseline artifact
 
 The last command exits with code 1 for the intentionally bloated fixture. The HTML and JSON report formats can be saved with `--out FILE`; `--format text|json|html` selects the rendering. `analyze FILE` accepts the same format and output options. `snapshot` refuses to overwrite an existing baseline unless `--force` is supplied. `check` never modifies its baseline and writes the requested report even when a budget fails.
 
+Use `toolpayload check --config examples/current-config.json --baseline baseline.json --case search` to investigate one case. Cases present only on one side still report additions or removals.
+
 ## Install a local npm package
 
 After installing the source dependencies, create a package in the repository root:
@@ -108,5 +110,9 @@ MIT licensed; see [LICENSE](LICENSE).
 ## Interface
 
 Offline MCP result-size budget reports with visible case-search labels, keyboard-accessible field trees, readable metrics, and responsive report layouts.
+
+`toolpayload analyze examples/current-search.json --max-bytes 4096` checks a single result without creating a baseline. Exceeding the normalized JSON byte limit returns 1 and preserves the report.
+
+Repeat `--case search --case multimodal` in one `check` to select several cases. Duplicates count once. An unknown ID stops the entire check before analysis.
 
 Use `--format jsonl` on analyze or check to emit a JSON object per case in report order. Each line includes the command, schema and metric versions alongside the case status, measurements and findings.
