@@ -110,3 +110,5 @@ npm run demo
 ## 界面体验
 
 离线 MCP 结果体积预算报告，提供可见的案例搜索标签、可用键盘操作的字段树、易读指标和响应式报告布局。
+
+`toolpayload analyze examples/current-search.json --max-bytes 4096` 可直接检查单条结果，无需先创建基线。规范化 JSON 的字节数超出上限时返回 1，并保留完整报告。

@@ -110,3 +110,5 @@ MIT licensed; see [LICENSE](LICENSE).
 ## Interface
 
 Offline MCP result-size budget reports with visible case-search labels, keyboard-accessible field trees, readable metrics, and responsive report layouts.
+
+`toolpayload analyze examples/current-search.json --max-bytes 4096` checks a single result without creating a baseline. Exceeding the normalized JSON byte limit returns 1 and preserves the report.

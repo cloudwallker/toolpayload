@@ -12,7 +12,7 @@ type Format = 'text' | 'json' | 'html';
 const HELP = `ToolPayload 0.1.0 — offline MCP result budgets
 
 Usage:
-  toolpayload analyze FILE [--format text|json|html] [--out FILE]
+  toolpayload analyze FILE [--max-bytes N] [--format text|json|html] [--out FILE]
   toolpayload snapshot --config FILE --out FILE [--force]
   toolpayload check --config FILE --baseline FILE [--format text|json|html] [--out FILE]
 
@@ -58,6 +58,7 @@ export async function run(args: string[], output: Output = {
     const command = args[0];
     if (command !== 'analyze' && command !== 'snapshot' && command !== 'check') throw new Error('Unknown command. Use --help.');
     const options: Record<string, { type: 'boolean' | 'string' }> = { help: { type: 'boolean' }, out: { type: 'string' } };
+    if (command === 'analyze') options['max-bytes'] = { type: 'string' };
     if (command !== 'snapshot') options.format = { type: 'string' };
     if (command !== 'analyze') options.config = { type: 'string' };
     if (command === 'snapshot') options.force = { type: 'boolean' };
@@ -79,14 +80,22 @@ export async function run(args: string[], output: Output = {
     const format = formatValue as Format;
     const protectedPaths: string[] = [];
     let report: Report;
+    let overrun: string | undefined;
     if (command === 'analyze') {
       if (parsed.positionals.length !== 1) throw new Error('analyze requires exactly one input file.');
       const input = parsed.positionals[0]!;
       protectedPaths.push(input);
+      const limit = stringOption('max-bytes');
+      if (limit !== undefined && (!/^(0|[1-9]\d*)$/.test(limit) || !Number.isSafeInteger(Number(limit)))) {
+        throw new Error('--max-bytes requires a non-negative safe integer.');
+      }
       const analysis = analyzeResult(await readJsonFile(input));
-      report = { ...VERSION, command: 'analyze', status: 'analyzed', cases: [{
-        id: basename(input), status: 'analyzed', current: analysis, baseline: null,
-        budget: null, deltaBytes: null, growthPercent: null, findings: [],
+      const over = limit !== undefined && analysis.resultBytes > Number(limit);
+      if (over) overrun = 'Result size ' + analysis.resultBytes + ' exceeds ' + limit + ' bytes.\n';
+      const status = over ? 'fail' : 'analyzed';
+      report = { ...VERSION, command: 'analyze', status, cases: [{
+        id: basename(input), status, current: analysis, baseline: null,
+        budget: null, deltaBytes: null, growthPercent: null, findings: over ? ['absolute-budget'] : [],
       }] };
     } else {
       if (parsed.positionals.length) throw new Error('This command accepts options only. Use --help.');
@@ -117,6 +126,7 @@ export async function run(args: string[], output: Output = {
     const rendered = renderReport(report, format);
     if (out) await writeArtifact(out, rendered, { overwrite: true, protectedPaths });
     else output.stdout(rendered.endsWith('\n') ? rendered : `${rendered}\n`);
+    if (overrun) output.stderr(overrun);
     return report.status === 'fail' ? 1 : 0;
   } catch (error) {
     output.stderr(`toolpayload: ${safeError(error)}\n`);
