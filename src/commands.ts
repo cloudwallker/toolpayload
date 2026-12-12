@@ -8,13 +8,13 @@ import { renderReport } from './report.js';
 import type { Report, Config } from './types.js';
 
 interface Output { stdout: (text: string) => void; stderr: (text: string) => void }
-type Format = 'text' | 'json' | 'jsonl' | 'html';
+type Format = 'text' | 'json' | 'jsonl' | 'summary' | 'html';
 const HELP = `ToolPayload 0.1.0 — offline MCP result budgets
 
 Usage:
-  toolpayload analyze FILE [--max-bytes N] [--format text|json|jsonl|html] [--out FILE]
+  toolpayload analyze FILE [--max-bytes N] [--format text|json|jsonl|summary|html] [--out FILE]
   toolpayload snapshot --config FILE --out FILE [--force]
-  toolpayload check --config FILE --baseline FILE [--format text|json|jsonl|html] [--out FILE]
+  toolpayload check --config FILE --baseline FILE [--format text|json|jsonl|summary|html] [--out FILE]
 
 Options:
   --help       Show help
@@ -76,7 +76,7 @@ export async function run(args: string[], output: Output = {
     };
     const out = stringOption('out', command === 'snapshot');
     const formatValue = stringOption('format') ?? 'text';
-    if (!['text', 'json', 'jsonl', 'html'].includes(formatValue)) throw new Error('--format must be text, json, jsonl, or html.');
+    if (!['text', 'json', 'jsonl', 'summary', 'html'].includes(formatValue)) throw new Error('--format must be text, json, jsonl, summary, or html.');
     const format = formatValue as Format;
     const protectedPaths: string[] = [];
     let report: Report;

@@ -116,3 +116,7 @@ npm run demo
 一次 `check` 可使用 `--case search --case multimodal` 选择多个用例。重复 ID 只计一次，任一 ID 未知时会在分析前报错。
 
 分析或检查命令支持 `--format jsonl`，按顺序为每个案例输出一行 JSON，包含版本、度量与判定结果，便于按行处理。
+
+## 跟踪结果预算
+
+运行 `toolpayload analyze examples/current-search.json --format summary`，或给 `check` 加上 `--format summary`。JSON 省略字段树，保留案例 ID、状态、本次与基线字节数、差值和诊断。缺少测量时返回 `null`。预算失败仍返回 1。

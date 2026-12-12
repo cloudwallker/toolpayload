@@ -86,7 +86,17 @@ function htmlReport(report: Report): string {
 }
 
 /** Render a versioned report without original sample values. */
-export function renderReport(report: Report, format: 'text' | 'json' | 'jsonl' | 'html'): string {
+export function renderReport(report: Report, format: 'text' | 'json' | 'jsonl' | 'summary' | 'html'): string {
+  if (format === 'summary') {
+    const { cases, ...header } = report;
+    return JSON.stringify({
+      ...header,
+      cases: cases.map(({ id, status, current, baseline, deltaBytes, findings }) => ({
+        id, status, currentBytes: current?.resultBytes ?? null,
+        baselineBytes: baseline?.resultBytes ?? null, deltaBytes, findings,
+      })),
+    }) + '\n';
+  }
   if (format === 'jsonl') {
     return report.cases.map(item => JSON.stringify({
       schemaVersion: report.schemaVersion, metricVersion: report.metricVersion,

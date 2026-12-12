@@ -116,3 +116,7 @@ Offline MCP result-size budget reports with visible case-search labels, keyboard
 Repeat `--case search --case multimodal` in one `check` to select several cases. Duplicates count once. An unknown ID stops the entire check before analysis.
 
 Use `--format jsonl` on analyze or check to emit a JSON object per case in report order. Each line includes the command, schema and metric versions alongside the case status, measurements and findings.
+
+## Track result budgets without field trees
+
+Use `toolpayload analyze examples/current-search.json --format summary` or pass `--format summary` to `check`. The JSON retains case IDs, statuses, current and baseline byte counts, deltas and findings. Missing measurements are `null`. Budget failures still return 1.

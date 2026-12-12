@@ -24,7 +24,25 @@ test('selected cases preserve absent and new baseline findings', () => {
       const cases = JSON.parse(r.stdout).cases;
       assert.equal(cases.length, 1);
       assert.ok(cases[0].findings.includes(reason));
+      const summary = cli('check', '--config', config, '--baseline', baseline, '--case', id, '--format', 'summary');
+      assert.equal(summary.status, r.status);
+      const [row] = JSON.parse(summary.stdout).cases;
+      assert.deepEqual(row.findings, cases[0].findings);
+      assert.equal(row.currentBytes, cases[0].current?.resultBytes ?? null);
+      assert.equal(row.baselineBytes, cases[0].baseline?.resultBytes ?? null);
+      assert.equal(row.deltaBytes, cases[0].deltaBytes);
+      assert.ok(!('current' in row) && !('baseline' in row));
     }
     assert.equal(check('absent').status, 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('summary retains the analysis budget failure without a field tree', () => {
+  const result = cli('analyze', 'examples/current-search.json', '--max-bytes', '1', '--format', 'summary');
+  assert.equal(result.status, 1, result.stderr);
+  const [row] = JSON.parse(result.stdout).cases;
+  assert.ok(row.currentBytes > 1);
+  assert.equal(row.baselineBytes, null);
+  assert.equal(row.status, 'fail');
+  assert.ok(!('fields' in row));
 });
