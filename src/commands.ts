@@ -20,7 +20,7 @@ Options:
   --help       Show help
   --version    Show version
   --format     Output format (default: text)
-  --case ID    Compare one case from the config or baseline (check only)
+  --case ID    Select a config or baseline case (repeatable, check only)
   --out        Write a complete report to a file instead of stdout
   --force      Explicitly replace an existing baseline (snapshot only)
 
@@ -57,14 +57,14 @@ export async function run(args: string[], output: Output = {
     if (args.length === 1 && args[0] === '--version') { output.stdout('0.1.0\n'); return 0; }
     const command = args[0];
     if (command !== 'analyze' && command !== 'snapshot' && command !== 'check') throw new Error('Unknown command. Use --help.');
-    const options: Record<string, { type: 'boolean' | 'string' }> = { help: { type: 'boolean' }, out: { type: 'string' } };
+    const options: Record<string, { type: 'boolean' | 'string'; multiple?: boolean }> = { help: { type: 'boolean' }, out: { type: 'string' } };
     if (command === 'analyze') options['max-bytes'] = { type: 'string' };
     if (command !== 'snapshot') options.format = { type: 'string' };
     if (command !== 'analyze') options.config = { type: 'string' };
     if (command === 'snapshot') options.force = { type: 'boolean' };
     if (command === 'check') {
       options.baseline = { type: 'string' };
-      options.case = { type: 'string' };
+      options.case = { type: 'string', multiple: true };
     }
     const parsed = parseArgs({ args: args.slice(1), options, allowPositionals: true, strict: true });
     if (parsed.values.help) { output.stdout(HELP); return 0; }
@@ -106,10 +106,14 @@ export async function run(args: string[], output: Output = {
       const baselinePath = command === 'check' ? stringOption('baseline', true)! : undefined;
       const baseline = baselinePath ? parseBaseline(await readJsonFile(baselinePath)) : undefined;
       if (baselinePath) protectedPaths.push(baselinePath);
-      const selected = stringOption('case');
-      const currentCases = selected ? config.cases.filter(item => item.id === selected) : config.cases;
-      const baselineCases = selected ? baseline?.cases.filter(item => item.id === selected) : baseline?.cases;
-      if (selected && !currentCases.length && !baselineCases?.length) throw new Error('Unknown case ID.');
+      const selected = new Set((parsed.values.case ?? []) as string[]);
+      const available = new Set([...config.cases, ...(baseline?.cases ?? [])].map(item => item.id));
+      for (const id of selected) {
+        if (!id.trim()) throw new Error('--case requires a non-empty value.');
+        if (!available.has(id)) throw new Error('Unknown case ID.');
+      }
+      const currentCases = config.cases.filter(item => !selected.size || selected.has(item.id));
+      const baselineCases = baseline?.cases.filter(item => !selected.size || selected.has(item.id));
       const measured = await measure({ ...config, cases: currentCases });
       if (command === 'snapshot') {
         const snapshot = createBaseline(measured.map(({ id, analysis }) => ({ id, analysis })));
