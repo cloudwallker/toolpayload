@@ -114,3 +114,5 @@ npm run demo
 `toolpayload analyze examples/current-search.json --max-bytes 4096` 可直接检查单条结果，无需先创建基线。规范化 JSON 的字节数超出上限时返回 1，并保留完整报告。
 
 一次 `check` 可使用 `--case search --case multimodal` 选择多个用例。重复 ID 只计一次，任一 ID 未知时会在分析前报错。
+
+分析或检查命令支持 `--format jsonl`，按顺序为每个案例输出一行 JSON，包含版本、度量与判定结果，便于按行处理。

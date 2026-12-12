@@ -86,7 +86,13 @@ function htmlReport(report: Report): string {
 }
 
 /** Render a versioned report without original sample values. */
-export function renderReport(report: Report, format: 'text' | 'json' | 'html'): string {
+export function renderReport(report: Report, format: 'text' | 'json' | 'jsonl' | 'html'): string {
+  if (format === 'jsonl') {
+    return report.cases.map(item => JSON.stringify({
+      schemaVersion: report.schemaVersion, metricVersion: report.metricVersion,
+      command: report.command, tokenizer: report.tokenizer, ...item,
+    }) + '\n').join('');
+  }
   if (format === 'json') return JSON.stringify(report, null, 2) + '\n';
   if (format === 'html') return htmlReport(report);
   const header = `ToolPayload ${report.command} — ${report.status.toUpperCase()}\n${report.cases.length} case(s) · normalized result size (UTF-8 JSON bytes)\n`;
