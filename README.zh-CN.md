@@ -120,3 +120,7 @@ npm run demo
 ## 跟踪结果预算
 
 运行 `toolpayload analyze examples/current-search.json --format summary`，或给 `check` 加上 `--format summary`。JSON 省略字段树，保留案例 ID、状态、本次与基线字节数、差值和诊断。缺少测量时返回 `null`。预算失败仍返回 1。
+
+## 定位负载增长来源
+
+为 `check` 添加 `--format hotspots`，按用例查看各顶层 JSON 指针的字节增量排行。缺失字段在相应侧显示 null，计算差值时按零计。无可比用例时差值为 null，按大小排序。结果保留字段名并省略样本值。嵌套细节以及含对象结构开销的总大小可在完整报告中查看。

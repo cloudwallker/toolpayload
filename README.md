@@ -120,3 +120,7 @@ Use `--format jsonl` on analyze or check to emit a JSON object per case in repor
 ## Track result budgets without field trees
 
 Use `toolpayload analyze examples/current-search.json --format summary` or pass `--format summary` to `check`. The JSON retains case IDs, statuses, current and baseline byte counts, deltas and findings. Missing measurements are `null`. Budget failures still return 1.
+
+## Attribute payload growth
+
+Add `--format hotspots` to `check` to rank top-level JSON pointers by byte growth per case. An absent field shows null on that side and counts as zero for the delta. Without a comparable case, the delta stays null and fields are ranked by size. Field names are included, sample values are omitted. Use the full report for nested detail and total bytes including object syntax.

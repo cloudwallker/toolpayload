@@ -86,7 +86,26 @@ function htmlReport(report: Report): string {
 }
 
 /** Render a versioned report without original sample values. */
-export function renderReport(report: Report, format: 'text' | 'json' | 'jsonl' | 'summary' | 'html'): string {
+export function renderReport(report: Report, format: 'text' | 'json' | 'jsonl' | 'summary' | 'hotspots' | 'html'): string {
+  if (format === 'hotspots') {
+    const { cases, ...header } = report;
+    return JSON.stringify({
+      ...header,
+      cases: cases.map(({ id, status, current, baseline, findings }) => {
+        const before = new Map((baseline?.fields.children ?? []).map(field => [field.path, field.bytes]));
+        const after = new Map((current?.fields.children ?? []).map(field => [field.path, field.bytes]));
+        const paths = new Set([...before.keys(), ...after.keys()]);
+        const fields = [...paths].map(path => ({
+          path,
+          currentBytes: after.get(path) ?? null,
+          baselineBytes: before.get(path) ?? null,
+          deltaBytes: current && baseline ? (after.get(path) ?? 0) - (before.get(path) ?? 0) : null,
+        })).sort((a, b) => (b.deltaBytes ?? b.currentBytes ?? b.baselineBytes ?? 0)
+          - (a.deltaBytes ?? a.currentBytes ?? a.baselineBytes ?? 0) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+        return { id, status, findings, fields };
+      }),
+    }) + '\n';
+  }
   if (format === 'summary') {
     const { cases, ...header } = report;
     return JSON.stringify({

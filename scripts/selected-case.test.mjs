@@ -46,3 +46,26 @@ test('summary retains the analysis budget failure without a field tree', () => {
   assert.equal(row.status, 'fail');
   assert.ok(!('fields' in row));
 });
+
+test('hotspots attributes size changes at one level and omits original values', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'toolpayload-hotspots-'));
+  try {
+    const baseline = join(dir, 'baseline.json');
+    const config = join(dir, 'config.json');
+    const sample = join(dir, 'sample.json');
+    writeFileSync(config, JSON.stringify({ schemaVersion: 1, cases: [{ id: 'sizing', file: 'sample.json' }] }));
+    writeFileSync(sample, JSON.stringify({ content: [], isError: false }));
+    assert.equal(cli('snapshot', '--config', config, '--out', baseline).status, 0);
+    writeFileSync(sample, JSON.stringify({ content: [{ type: 'text', text: 'larger synthetic value' }] }));
+    const result = cli('check', '--config', config, '--baseline', baseline, '--format', 'hotspots');
+    const [row] = JSON.parse(result.stdout).cases;
+    assert.deepEqual(row.fields.map(f => f.path), ['/content', '/isError']);
+    assert.ok(row.fields[0].deltaBytes > 0);
+    assert.equal(row.fields[1].currentBytes, null);
+    assert.equal(row.fields[1].deltaBytes, -5);
+    assert.ok(!result.stdout.includes('larger synthetic value'));
+    const one = cli('analyze', sample, '--format', 'hotspots', '--max-bytes', '1');
+    assert.equal(one.status, 1);
+    assert.equal(JSON.parse(one.stdout).cases[0].fields[0].deltaBytes, null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
