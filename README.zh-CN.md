@@ -99,7 +99,7 @@ npx --no-install toolpayload analyze response.json --format html --out report.ht
 
 ```sh
 npm run typecheck
-npm run build
+npm test
 npm run demo
 ```
 
@@ -124,3 +124,11 @@ npm run demo
 ## 定位负载增长来源
 
 为 `check` 添加 `--format hotspots`，按用例查看各顶层 JSON 指针的字节增量排行。缺失字段在相应侧显示 null，计算差值时按零计。无可比用例时差值为 null，按大小排序。结果保留字段名并省略样本值。嵌套细节以及含对象结构开销的总大小可在完整报告中查看。
+
+用 `--depth 3` 可以定位数组内的增长，例如 `/content/0/text`。
+
+```sh
+node dist/cli.js check --config examples/current-config.json --baseline artifacts/baseline.json --format hotspots --depth 3
+```
+
+`check` 和 `analyze` 都支持 1 到 100 层，默认 1 层。遇到标量、两边均无子项的分支或类型变化时停止展开。每条分支只统计一次，父项和子项不会重复列出。字段大小不包含外层键名与分隔符。超预算仍返回退出码 1。

@@ -29,6 +29,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test scripts/*.test.mjs",
     "demo": "node scripts/demo.mjs",
     "prepack": "npm run build"
   },

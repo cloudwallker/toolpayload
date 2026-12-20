@@ -85,25 +85,43 @@ function htmlReport(report: Report): string {
 </body></html>`;
 }
 
+// Descend through the same paths on both sides. A type change is one
+// replacement, even when an object key happens to look like an array index.
+function hotspotFields(item: ReportCase, depth: number) {
+  const comparable = item.current !== null && item.baseline !== null;
+  const fields: { path: string; currentBytes: number | null; baselineBytes: number | null; deltaBytes: number | null }[] = [];
+  function visit(before: FieldMetric | undefined, after: FieldMetric | undefined, level: number) {
+    const canExpand = !before || !after || before.kind === after.kind;
+    if (level < depth && canExpand && (before?.children?.length || after?.children?.length)) {
+      const previous = new Map(before?.children?.map(child => [child.path, child]));
+      for (const child of after?.children ?? []) {
+        visit(previous.get(child.path), child, level + 1);
+        previous.delete(child.path);
+      }
+      for (const old of previous.values()) visit(old, undefined, level + 1);
+    } else if (level > 0) {
+      fields.push({
+        path: (after ?? before!).path,
+        currentBytes: after?.bytes ?? null,
+        baselineBytes: before?.bytes ?? null,
+        deltaBytes: comparable ? (after?.bytes ?? 0) - (before?.bytes ?? 0) : null,
+      });
+    }
+  }
+  visit(item.baseline?.fields, item.current?.fields, 0);
+  const rank = (field: typeof fields[number]) => field.deltaBytes ?? field.currentBytes ?? field.baselineBytes ?? 0;
+  return fields.sort((a, b) => rank(b) - rank(a) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
 /** Render a versioned report without original sample values. */
-export function renderReport(report: Report, format: 'text' | 'json' | 'jsonl' | 'summary' | 'hotspots' | 'html'): string {
+export function renderReport(report: Report, format: 'text' | 'json' | 'jsonl' | 'summary' | 'hotspots' | 'html', depth = 1): string {
   if (format === 'hotspots') {
     const { cases, ...header } = report;
     return JSON.stringify({
       ...header,
-      cases: cases.map(({ id, status, current, baseline, findings }) => {
-        const before = new Map((baseline?.fields.children ?? []).map(field => [field.path, field.bytes]));
-        const after = new Map((current?.fields.children ?? []).map(field => [field.path, field.bytes]));
-        const paths = new Set([...before.keys(), ...after.keys()]);
-        const fields = [...paths].map(path => ({
-          path,
-          currentBytes: after.get(path) ?? null,
-          baselineBytes: before.get(path) ?? null,
-          deltaBytes: current && baseline ? (after.get(path) ?? 0) - (before.get(path) ?? 0) : null,
-        })).sort((a, b) => (b.deltaBytes ?? b.currentBytes ?? b.baselineBytes ?? 0)
-          - (a.deltaBytes ?? a.currentBytes ?? a.baselineBytes ?? 0) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-        return { id, status, findings, fields };
-      }),
+      cases: cases.map(item => ({
+        id: item.id, status: item.status, findings: item.findings, fields: hotspotFields(item, depth),
+      })),
     }) + '\n';
   }
   if (format === 'summary') {

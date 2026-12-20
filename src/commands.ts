@@ -12,14 +12,15 @@ type Format = 'text' | 'json' | 'jsonl' | 'summary' | 'hotspots' | 'html';
 const HELP = `ToolPayload 0.1.0 — offline MCP result budgets
 
 Usage:
-  toolpayload analyze FILE [--max-bytes N] [--format text|json|jsonl|summary|hotspots|html] [--out FILE]
+  toolpayload analyze FILE [--max-bytes N] [--format text|json|jsonl|summary|hotspots|html] [--depth N] [--out FILE]
   toolpayload snapshot --config FILE --out FILE [--force]
-  toolpayload check --config FILE --baseline FILE [--format text|json|jsonl|summary|hotspots|html] [--out FILE]
+  toolpayload check --config FILE --baseline FILE [--format text|json|jsonl|summary|hotspots|html] [--depth N] [--out FILE]
 
 Options:
   --help       Show help
   --version    Show version
   --format     Output format (default: text)
+  --depth N    Expand hotspots up to N levels (1–100, default: 1)
   --case ID    Select a config or baseline case (repeatable, check only)
   --out        Write a complete report to a file instead of stdout
   --force      Explicitly replace an existing baseline (snapshot only)
@@ -59,7 +60,10 @@ export async function run(args: string[], output: Output = {
     if (command !== 'analyze' && command !== 'snapshot' && command !== 'check') throw new Error('Unknown command. Use --help.');
     const options: Record<string, { type: 'boolean' | 'string'; multiple?: boolean }> = { help: { type: 'boolean' }, out: { type: 'string' } };
     if (command === 'analyze') options['max-bytes'] = { type: 'string' };
-    if (command !== 'snapshot') options.format = { type: 'string' };
+    if (command !== 'snapshot') {
+      options.format = { type: 'string' };
+      options.depth = { type: 'string' };
+    }
     if (command !== 'analyze') options.config = { type: 'string' };
     if (command === 'snapshot') options.force = { type: 'boolean' };
     if (command === 'check') {
@@ -78,6 +82,11 @@ export async function run(args: string[], output: Output = {
     const formatValue = stringOption('format') ?? 'text';
     if (!['text', 'json', 'jsonl', 'summary', 'hotspots', 'html'].includes(formatValue)) throw new Error('--format must be text, json, jsonl, summary, hotspots, or html.');
     const format = formatValue as Format;
+    const depth = stringOption('depth');
+    if (depth !== undefined) {
+      if (format !== 'hotspots') throw new Error('--depth requires --format hotspots.');
+      if (!/^(?:[1-9]\d?|100)$/.test(depth)) throw new Error('--depth must be an integer from 1 to 100.');
+    }
     const protectedPaths: string[] = [];
     let report: Report;
     let overrun: string | undefined;
@@ -127,7 +136,7 @@ export async function run(args: string[], output: Output = {
       }
       report = compareCases(measured, { ...baseline!, cases: baselineCases! });
     }
-    const rendered = renderReport(report, format);
+    const rendered = renderReport(report, format, Number(depth ?? '1'));
     if (out) await writeArtifact(out, rendered, { overwrite: true, protectedPaths });
     else if (rendered.length) output.stdout(rendered.endsWith('\n') ? rendered : `${rendered}\n`);
     if (overrun) output.stderr(overrun);

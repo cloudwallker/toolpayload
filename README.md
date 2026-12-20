@@ -99,7 +99,7 @@ This is sample-based measurement, **not a production token bill**. A model's con
 
 ```sh
 npm run typecheck
-npm run build
+npm test
 npm run demo
 ```
 
@@ -124,3 +124,11 @@ Use `toolpayload analyze examples/current-search.json --format summary` or pass 
 ## Attribute payload growth
 
 Add `--format hotspots` to `check` to rank top-level JSON pointers by byte growth per case. An absent field shows null on that side and counts as zero for the delta. Without a comparable case, the delta stays null and fields are ranked by size. Field names are included, sample values are omitted. Use the full report for nested detail and total bytes including object syntax.
+
+Use `--depth 3` to locate growth inside a list, such as `/content/0/text`.
+
+```sh
+node dist/cli.js check --config examples/current-config.json --baseline artifacts/baseline.json --format hotspots --depth 3
+```
+
+Depth ranges from 1 to 100 and defaults to 1. Both `check` and `analyze` stop at scalars, empty branches or a type change. Each branch appears once, so a parent never competes with its descendants. Field sizes exclude the enclosing keys and separators. A failing budget still exits with code 1.
